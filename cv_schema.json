@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartcareer.example/schemas/cv-analysis-v1.json",
+  "title": "SmartCareer CV Analysis v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["language", "candidate", "summary", "education", "experience", "skills", "projects", "certificates", "total_experience_months", "missing_information"],
+  "properties": {
+    "language": {"type": "string", "enum": ["tr", "en", "mixed", "unknown"]},
+    "candidate": {"type": "object", "additionalProperties": false, "required": ["full_name", "profession", "email", "phone", "location"], "properties": {"full_name": {"type": ["string", "null"]}, "profession": {"type": ["string", "null"]}, "email": {"type": ["string", "null"]}, "phone": {"type": ["string", "null"]}, "location": {"type": ["string", "null"]}}},
+    "summary": {"type": ["string", "null"]},
+    "education": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["institution", "field_of_study", "degree", "start_date", "end_date"], "properties": {"institution": {"type": ["string", "null"]}, "field_of_study": {"type": ["string", "null"]}, "degree": {"type": ["string", "null"]}, "start_date": {"type": ["string", "null"]}, "end_date": {"type": ["string", "null"]}}}},
+    "experience": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["company", "position", "start_date", "end_date", "is_current", "description", "responsibilities"], "properties": {"company": {"type": ["string", "null"]}, "position": {"type": ["string", "null"]}, "start_date": {"type": ["string", "null"]}, "end_date": {"type": ["string", "null"]}, "is_current": {"type": ["boolean", "null"]}, "description": {"type": ["string", "null"]}, "responsibilities": {"type": "array", "items": {"type": "string"}}}}},
+    "skills": {"type": "object", "additionalProperties": false, "required": ["technical", "soft", "programming_languages", "tools", "languages"], "properties": {"technical": {"type": "array", "items": {"type": "string"}}, "soft": {"type": "array", "items": {"type": "string"}}, "programming_languages": {"type": "array", "items": {"type": "string"}}, "tools": {"type": "array", "items": {"type": "string"}}, "languages": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "level"], "properties": {"name": {"type": "string"}, "level": {"type": ["string", "null"]}}}}}},
+    "projects": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "description", "technologies"], "properties": {"name": {"type": "string"}, "description": {"type": ["string", "null"]}, "technologies": {"type": "array", "items": {"type": "string"}}}}},
+    "certificates": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "issuer", "date"], "properties": {"name": {"type": "string"}, "issuer": {"type": ["string", "null"]}, "date": {"type": ["string", "null"]}}}},
+    "total_experience_months": {"type": ["integer", "null"], "minimum": 0},
+    "missing_information": {"type": "array", "items": {"type": "string"}}
+  }
+}

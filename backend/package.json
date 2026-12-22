@@ -1,0 +1,46 @@
+{
+  "name": "kariyerium-backend",
+  "version": "1.0.0",
+  "description": "Kariyerium AI Supported Career Platform Backend API",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "test:tailored-cv:gemini": "ts-node src/scripts/run-tailored-cv-gemini.integration.ts",
+    "profile:dedupe:preview": "ts-node src/scripts/cleanup-profile-duplicates.ts",
+    "profile:dedupe:apply": "ts-node src/scripts/cleanup-profile-duplicates.ts --apply",
+    "test": "node --test -r ts-node/register src/config/env.test.ts src/services/ai-provider.test.ts src/validators/generated-cv.validator.test.ts src/validators/job-agent.validator.test.ts src/services/application.service.test.ts src/services/cv.service.test.ts src/services/job.service.test.ts src/services/match.service.test.ts src/services/profile.service.test.ts src/services/screening.service.test.ts src/services/interview.service.test.ts src/services/technical-interview.generator.test.ts src/services/job-agent.service.test.ts src/services/notification.service.test.ts src/services/tailored-cv.service.test.ts",
+    "start": "node dist/server.js",
+    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "ts-node prisma/seed.ts"
+  },
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^2.30.0",
+    "@prisma/client": "^6.4.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "pdf-parse": "^1.1.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/jsonwebtoken": "^9.0.9",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.13.5",
+    "@types/pdf-parse": "^1.1.5",
+    "prisma": "^6.4.0",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.7.3"
+  }
+}

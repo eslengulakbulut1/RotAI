@@ -1,0 +1,23 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Video } from 'lucide-react';
+import { api } from '../../services/api';
+import { InterviewSession } from '../../types';
+import { Badge } from '../../components/common/Badge';
+import { EmptyState } from '../../components/common/EmptyState';
+import { CardSkeleton } from '../../components/common/LoadingSkeleton';
+
+type Row = { session: InterviewSession; application: any };
+const labels: Record<string, string> = { INVITED: 'Davet gönderildi', IN_PROGRESS: 'Mülakat sürüyor', SUBMITTED: 'Teslim edildi · değerlendirme bekliyor', EXPIRED: 'Süresi doldu', CANCELLED: 'İptal edildi' };
+type Filter = 'all' | 'invited' | 'submitted' | 'evaluated';
+
+export const EmployerInterviewsPage: React.FC = () => {
+  const [rows, setRows] = useState<Row[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [filter, setFilter] = useState<Filter>('all'); const navigate = useNavigate();
+  const load = async () => { setLoading(true); setError(''); try { const applications = await api.applications.getAll() as any[]; const results = await Promise.allSettled(applications.map(async application => ({ application, sessions: await api.applications.getInterviews(application.id) as InterviewSession[] }))); setRows(results.flatMap(result => result.status === 'fulfilled' ? result.value.sessions.map(session => ({ session, application: result.value.application })) : [])); if (results.every(result => result.status === 'rejected')) setError('Mülakatlar yüklenemedi.'); } catch (e: any) { setError(e.message || 'Mülakatlar yüklenemedi.'); } finally { setLoading(false); } };
+  useEffect(() => { void load(); }, []);
+  const filtered = useMemo(() => rows.filter(({ session }) => filter === 'all' || (filter === 'invited' && ['INVITED','IN_PROGRESS'].includes(session.status)) || (filter === 'submitted' && session.status === 'SUBMITTED' && session.employerScore == null) || (filter === 'evaluated' && session.employerScore != null)), [rows, filter]);
+  return <div className="space-y-6"><header className="border-b border-slate-200 pb-5"><p className="text-xs font-bold uppercase tracking-wider text-brand-600">İşe alım</p><h1 className="mt-1 text-2xl sm:text-3xl font-extrabold text-slate-900">Çevrimiçi Mülakatlar</h1><p className="mt-1 text-sm text-slate-500">Davetleri, aday yanıtlarını ve manuel değerlendirmeleri tek yerden takip edin.</p></header>
+    <div className="flex flex-wrap gap-2">{([['all','Tümü'],['invited','Davet Gönderildi'],['submitted','Teslim Edildi / Değerlendirme Bekliyor'],['evaluated','Değerlendirildi']] as [Filter,string][]).map(([value,label]) => <button key={value} onClick={() => setFilter(value)} className={`rounded-lg px-3 py-2 text-xs font-semibold ${filter === value ? 'bg-brand-700 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}>{label}</button>)}</div>
+    {loading ? <div className="space-y-3"><CardSkeleton/><CardSkeleton/></div> : error ? <div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}<button onClick={() => void load()} className="ml-3 underline">Tekrar dene</button></div> : filtered.length ? <div className="space-y-3">{filtered.map(({session,application}) => <article key={session.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="min-w-0"><h2 className="truncate text-sm font-bold text-slate-900">{application.user?.profile ? `${application.user.profile.firstName || ''} ${application.user.profile.lastName || ''}`.trim() || application.user.email : application.user?.email || 'Aday'}</h2><p className="mt-1 truncate text-xs text-slate-500">{application.job?.title || session.job?.title || 'İlan'}</p></div><div className="flex flex-wrap items-center gap-2"><Badge variant={session.employerScore != null ? 'success' : session.status === 'SUBMITTED' ? 'warning' : 'purple'}>{labels[session.status] || session.status}</Badge>{session.employerScore != null && <Badge variant="slate">Puan: {session.employerScore}/100</Badge>}<button onClick={() => navigate(`/employer/candidate-management?jobId=${encodeURIComponent(application.jobId)}&applicationId=${encodeURIComponent(application.id)}`)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Detay / Puanlama</button></div></article>)}</div> : <EmptyState icon={Video} title="Mülakat bulunamadı" description="Seçtiğiniz filtrede görüntülenecek mülakat yok."/>}
+  </div>;
+};

@@ -1,0 +1,1 @@
+ALTER TABLE "DiscoveredJob" ADD COLUMN "autoApplied" BOOLEAN NOT NULL DEFAULT false;

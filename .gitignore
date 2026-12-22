@@ -1,0 +1,42 @@
+node_modules/
+.vite/
+__pycache__/
+*.pyc
+dist/
+build/
+coverage/
+
+.env
+.env.*
+!.env.example
+
+*.log
+*.pem
+*.key
+
+.DS_Store
+Thumbs.db
+
+# User uploaded files
+backend/uploads/
+
+# RotAI local datasets
+/data/
+
+# User uploaded documents
+/backend/uploads/
+
+# Local model files
+*.safetensors
+*.pt
+*.pth
+*.bin
+
+# Temporary TypeScript and Node.js cache
+.ts-node*/
+node-compile-cache/
+*.tsbuildinfo
+
+# ts-node-dev temporary files
+/backend/ts-node-dev-hook-*.js
+/backend/ts-node-dev-ready-*

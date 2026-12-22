@@ -1,0 +1,540 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  JOB_SEEKER
+  EMPLOYER
+}
+
+enum WorkType {
+  REMOTE
+  HYBRID
+  ONSITE
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  INTERVIEW
+  ACCEPTED
+  REJECTED
+}
+
+enum InterviewSessionStatus {
+  INVITED
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+  CANCELLED
+}
+
+enum DiscoveredJobStatus {
+  DISCOVERED
+  READY_TO_APPLY
+  APPLIED
+  SKIPPED
+  FAILED
+}
+
+enum NotificationType {
+  INTERVIEW_INVITED
+  INTERVIEW_SUBMITTED
+  INTERVIEW_EVALUATED
+  APPLICATION_STATUS
+}
+
+enum ScreeningRecommendation {
+  INTERVIEW_RECOMMENDED
+  WAITLIST
+  REJECTION_RECOMMENDED
+  REVIEW_REQUIRED
+}
+
+enum GeneratedCVType {
+  GENERAL_OPTIMIZED
+  JOB_TAILORED
+  GENERAL_TEMPLATE
+  JOB_TEMPLATE
+}
+
+enum GeneratedCVStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum GeneratedCVReviewStatus {
+  DRAFT
+  APPROVED
+  ARCHIVED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(JOB_SEEKER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile         Profile?
+  company         Company?
+  cvs             CV[]
+  educations      Education[]
+  experiences     Experience[]
+  projects        Project[]
+  certificates    Certificate[]
+  applications    Application[]
+  favorites       Favorite[]
+  matchResults    MatchResult[]
+  generatedCVs    GeneratedCV[]
+  notifications   Notification[]
+  agentPreference AgentPreference?
+  discoveredJobs  DiscoveredJob[]
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String           @db.Text
+  link      String
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
+}
+
+model Profile {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName    String
+  lastName     String
+  title        String?
+  bio          String?
+  location     String?
+  phone        String?
+  profileImage String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model CV {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName       String
+  filePath       String
+  fileType       String   @default("application/pdf")
+  fileSize       Int?
+  rawText        String?  @db.Text
+  analysisStatus String   @default("COMPLETED") // PENDING, PROCESSING, COMPLETED, FAILED
+  errorMessage   String?
+  overallScore   Int      @default(0)
+  uploadedAt     DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  cvSkills     CVSkill[]
+  educations   Education[]
+  experiences  Experience[]
+  projects     Project[]
+  certificates Certificate[]
+  aiAnalyses   AIAnalysis[]
+  generatedCVs GeneratedCV[] @relation("GeneratedCVSource")
+}
+
+model AgentPreference {
+  id                         String    @id @default(uuid())
+  userId                     String    @unique
+  user                       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetRoles                String[]  @default([])
+  preferredLocations         String[]  @default([])
+  targetPortals              String[]  @default(["Savunma Kariyer", "LinkedIn", "Kariyer.net"])
+  minMatchScore              Int       @default(55)
+  autoApplyEnabled           Boolean   @default(false)
+  portalCredentialsEncrypted String?
+  isActive                   Boolean   @default(true)
+  lastScannedAt              DateTime?
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+}
+
+model DiscoveredJob {
+  id                   String              @id @default(uuid())
+  userId               String
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  externalId           String?
+  portal               String
+  title                String
+  company              String
+  location             String?
+  jobUrl               String
+  description          String              @db.Text
+  matchScore           Int
+  matchReason          String?             @db.Text
+  matchedSkills        String[]            @default([])
+  missingSkills        String[]            @default([])
+  generatedCoverLetter String?             @db.Text
+  status               DiscoveredJobStatus @default(DISCOVERED)
+  notifiedAt           DateTime?
+  appliedAt            DateTime?
+  autoApplied          Boolean             @default(false)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  interviewSessions    InterviewSession[]
+
+  @@unique([userId, jobUrl])
+  @@unique([userId, portal, externalId])
+  @@index([userId, status, matchScore])
+}
+
+model Skill {
+  id               String  @id @default(uuid())
+  name             String  @unique
+  standardizedName String?
+  category         String  @default("General")
+
+  cvSkills  CVSkill[]
+  jobSkills JobSkill[]
+}
+
+model CVSkill {
+  id           String  @id @default(uuid())
+  cvId         String
+  cv           CV      @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  skillId      String
+  skill        Skill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  level        String  @default("Intermediate") // Beginner, Intermediate, Expert
+  source       String  @default("EXTRACTED") // EXTRACTED, USER_ADDED
+  evidenceText String?
+  section      String?
+  confidence   Float?  @default(1.0)
+
+  @@unique([cvId, skillId])
+}
+
+model Education {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cvId          String?
+  cv            CV?       @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  school        String
+  department    String
+  degree        String
+  startDate     DateTime?
+  endDate       DateTime?
+  period        String?
+  sourceSnippet String?
+}
+
+model Experience {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cvId          String?
+  cv            CV?       @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  company       String
+  position      String
+  description   String
+  startDate     DateTime?
+  endDate       DateTime?
+  period        String?
+  isCurrent     Boolean   @default(false)
+  sourceSnippet String?
+}
+
+model Project {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cvId          String?
+  cv            CV?      @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  technologies  Json     @default("[]")
+  link          String?
+  sourceSnippet String?
+  createdAt     DateTime @default(now())
+}
+
+model Certificate {
+  id            String    @id @default(uuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cvId          String?
+  cv            CV?       @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  name          String
+  issuer        String?
+  issueDate     DateTime?
+  period        String?
+  sourceSnippet String?
+  createdAt     DateTime  @default(now())
+}
+
+model Company {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  website     String?
+  logo        String?
+  location    String?
+  sector      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  jobs Job[]
+}
+
+model Job {
+  id              String         @id @default(uuid())
+  companyId       String
+  company         Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  location        String
+  workType        WorkType       @default(HYBRID)
+  employmentType  EmploymentType @default(FULL_TIME)
+  salaryMin       Int?
+  salaryMax       Int?
+  experienceLevel String         @default("Mid Level")
+  status          String         @default("ACTIVE") // ACTIVE, CLOSED
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  jobSkills       JobSkill[]
+  applications    Application[]
+  favorites       Favorite[]
+  matchResults    MatchResult[]
+  screeningConfig JobScreeningConfig?
+  screeningRuns   ScreeningRun[]
+  generatedCVs    GeneratedCV[]
+}
+
+model JobSkill {
+  id            String @id @default(uuid())
+  jobId         String
+  job           Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skillId       String
+  skill         Skill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  requiredLevel String @default("Intermediate")
+  importance    String @default("HIGH") // HIGH, MEDIUM, LOW
+
+  @@unique([jobId, skillId])
+}
+
+model Application {
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId       String
+  job         Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status      ApplicationStatus @default(SUBMITTED)
+  coverNote   String?
+  autoApplied Boolean           @default(false)
+  appliedAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  screeningDecisions ScreeningDecision[]
+  interviewSessions  InterviewSession[]
+
+  @@unique([userId, jobId])
+}
+
+model InterviewSession {
+  id                String                 @id @default(uuid())
+  applicationId     String?
+  application       Application?           @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  discoveredJobId   String?
+  discoveredJob     DiscoveredJob?         @relation(fields: [discoveredJobId], references: [id], onDelete: Cascade)
+  status            InterviewSessionStatus @default(INVITED)
+  invitedAt         DateTime               @default(now())
+  deadlineAt        DateTime
+  startedAt         DateTime?
+  submittedAt       DateTime?
+  timeLimitSeconds  Int
+  seed              String
+  sourceSnapshot    Json
+  aiProvider        String
+  aiModel           String
+  generationVersion Int                    @default(1)
+  employerScore     Int?
+  employerNotes     String?                @db.Text
+  evaluatedAt       DateTime?
+  questions         InterviewQuestion[]
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@index([applicationId, createdAt])
+  @@index([discoveredJobId, createdAt])
+  @@index([status, deadlineAt])
+}
+
+model InterviewQuestion {
+  id               String             @id @default(uuid())
+  sessionId        String
+  session          InterviewSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  position         Int
+  category         String
+  competency       String
+  prompt           String             @db.Text
+  rubric           Json?
+  timeLimitSeconds Int
+  startedAt        DateTime?
+  response         InterviewResponse?
+  createdAt        DateTime           @default(now())
+
+  @@unique([sessionId, position])
+  @@index([sessionId])
+}
+
+model InterviewResponse {
+  id              String            @id @default(uuid())
+  questionId      String            @unique
+  question        InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer          String            @db.Text
+  employerScore   Int?
+  submittedAt     DateTime          @default(now())
+  durationSeconds Int?
+  updatedAt       DateTime          @updatedAt
+}
+
+model JobScreeningConfig {
+  jobId                   String   @id
+  job                     Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  minimumMatchScore       Int      @default(70)
+  technicalInterviewQuota Int      @default(10)
+  updatedAt               DateTime @updatedAt
+}
+
+model ScreeningRun {
+  id                      String   @id @default(uuid())
+  jobId                   String
+  job                     Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  minimumMatchScore       Int
+  technicalInterviewQuota Int
+  algorithmVersion        Int
+  inputFingerprint        String
+  createdAt               DateTime @default(now())
+
+  decisions ScreeningDecision[]
+
+  @@unique([jobId, inputFingerprint])
+  @@index([jobId, createdAt])
+}
+
+model ScreeningDecision {
+  id               String                  @id @default(uuid())
+  screeningRunId   String
+  screeningRun     ScreeningRun            @relation(fields: [screeningRunId], references: [id], onDelete: Cascade)
+  applicationId    String
+  application      Application             @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  matchScore       Int?
+  algorithmVersion Int
+  recommendation   ScreeningRecommendation
+  reason           String
+  scoreSnapshot    Json
+  createdAt        DateTime                @default(now())
+
+  @@unique([screeningRunId, applicationId])
+  @@index([applicationId, createdAt])
+}
+
+model Favorite {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, jobId])
+}
+
+model MatchResult {
+  id            String        @id @default(uuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId         String
+  job           Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  generatedCVs  GeneratedCV[]
+  score         Int
+  matchedSkills Json          @default("[]")
+  missingSkills Json          @default("[]")
+  aiSummary     String
+  createdAt     DateTime      @default(now())
+
+  @@unique([userId, jobId])
+}
+
+model GeneratedCV {
+  id             String                  @id @default(uuid())
+  userId         String
+  user           User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceCVId     String
+  sourceCV       CV                      @relation("GeneratedCVSource", fields: [sourceCVId], references: [id], onDelete: Cascade)
+  jobId          String?
+  job            Job?                    @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  matchResultId  String?
+  matchResult    MatchResult?            @relation(fields: [matchResultId], references: [id], onDelete: SetNull)
+  type           GeneratedCVType
+  status         GeneratedCVStatus       @default(PENDING)
+  reviewStatus   GeneratedCVReviewStatus @default(DRAFT)
+  title          String
+  version        Int
+  scopeKey       String                  @db.VarChar(255)
+  content        Json?
+  sourceSnapshot Json
+  jobSnapshot    Json?
+  pdfUrl         String?
+  docxUrl        String?
+  aiProvider     String?
+  aiModel        String?
+  errorMessage   String?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  // Derived server-side: one stable scope for general CVs and one per job for tailored CVs.
+  @@unique([userId, sourceCVId, scopeKey, version])
+  @@index([userId, createdAt])
+  @@index([sourceCVId])
+  @@index([jobId])
+  @@index([matchResultId])
+}
+
+model AIAnalysis {
+  id              String   @id @default(uuid())
+  cvId            String
+  cv              CV       @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  status          String   @default("COMPLETED")
+  provider        String   @default("gemini")
+  modelName       String?
+  version         String   @default("1.0")
+  score           Int
+  summary         String
+  strengths       Json     @default("[]")
+  weaknesses      Json     @default("[]")
+  recommendations Json     @default("[]")
+  rawResponse     Json?
+  errorMessage    String?
+  createdAt       DateTime @default(now())
+}

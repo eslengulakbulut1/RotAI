@@ -1,0 +1,1 @@
+ALTER TABLE "DiscoveredJob" ADD COLUMN "matchedSkills" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
