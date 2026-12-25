@@ -4,7 +4,7 @@ Bu depo, **RotAI** (yapay zekâ destekli kariyer ve otonom iş eşleştirme plat
 
 * **Canlı Erişim Adresi (Load Balancer):** `http://68.210.93.16`
 * **Demo Video:** https://drive.google.com/file/d/1u2nEFYVC-khK9TZmhM8YrC53lBz-DWGy/view?usp=drive_link
-* **Rapor Linki:** https://drive.google.com/file/d/1fLUTdqI0IABFFjz6oauUcU-zdi1a5y8-/view?usp=drive_link
+* **Rapor Linki:** https://drive.google.com/file/d/1rxJ0C-qJ0kSfo0P9OKNgrtVRnKdQEr1b/view?usp=drive_link
 
 ---
 
