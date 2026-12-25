@@ -1,97 +1,75 @@
-﻿# RotAI – Yapay Zekâ Destekli Kariyer Platformu
+# RotAI — Microsoft Azure 3 Katmanlı ve Yüksek Erişilebilirlikli (HA) Bulut Dağıtımı
 
-RotAI, iş arayan adaylar ile işverenleri yapay zekâ destekli analiz ve eşleştirme mekanizmalarıyla bir araya getirmeyi amaçlayan akıllı kariyer platformudur.
+Bu depo, **RotAI** (yapay zekâ destekli kariyer ve otonom iş eşleştirme platformu) uygulamasının **Microsoft Azure** bulut ortamına **IaaS / Rehost** stratejisiyle taşınmasını, yüksek erişilebilirlikli (High Availability) üç katmanlı mimarisini ve canlı failover doğrulamasını içermektedir.
 
-Platform; CV analizi, aday profili oluşturma, iş ilanı eşleştirme, işveren tarafında aday değerlendirme ve kişiselleştirilmiş kariyer desteği gibi özellikleri tek bir sistemde sunar.
+* **Canlı Erişim Adresi (Load Balancer):** `http://68.210.93.16`
+* **Demo Video:** https://drive.google.com/file/d/1u2nEFYVC-khK9TZmhM8YrC53lBz-DWGy/view?usp=drive_link
+* **Rapor Linki:** https://drive.google.com/file/d/1fLUTdqI0IABFFjz6oauUcU-zdi1a5y8-/view?usp=drive_link
 
-## Temel Özellikler
+---
 
-- **Akıllı CV Analizi:** CV belgelerinden aday bilgilerini, yetkinlikleri ve deneyimleri yapılandırılmış biçimde çıkarma.
-- **Yapay Zekâ Destekli Eşleştirme:** Aday profilleri ile iş ilanlarını beceri, deneyim, eğitim ve proje kriterlerine göre değerlendirme.
-- **CV Stüdyosu:** İş ilanlarına yönelik CV iyileştirme ve özelleştirme.
-- **Aday Paneli:** Profil, CV, başvuru ve kariyer süreçlerini yönetme.
-- **İşveren Paneli:** İş ilanı oluşturma, adayları inceleme ve değerlendirme.
-- **Otonom İş İlanı Toplama:** Harici kariyer platformlarından ilanları toplama ve insan onayına sunma.
-- **İnsan Denetimli Yapay Zekâ:** Kritik otomatik işlemlerde insan onayını sürece dahil etme.
+## 1. Mimari Özet
 
-## Teknolojiler
+Tüm altyapı **Austria East** bölgesinde, `rotai-rg` kaynak grubu ve `vnet-austriaeast-1` sanal ağı altında izole edilmiştir.
 
-| Katman | Teknolojiler |
-|---|---|
-| Frontend | React, Vite, TypeScript, Tailwind CSS |
-| Backend | Node.js, Express.js, TypeScript |
-| Veritabanı | PostgreSQL, Prisma ORM |
-| Yapay Zekâ | Qwen2.5-VL-7B, QLoRA Fine-Tuning, Gemini API |
-| Harici Servisler | Python, FastAPI, n8n |
-| Geliştirme ve Test | Git, Docker, Node.js Test Runner |
+| Katman | Kaynak Adı | Özel IP / Genel IP | Görev / Bileşenler |
+| :--- | :--- | :--- | :--- |
+| **Yük Dengeleyici** | `rotai-lb` | `68.210.93.16` (Public) | Azure Standard Load Balancer (`TCP/80` → `TCP/80`, `rotai-http-probe`) |
+| **Uygulama Sunucusu 1** | `rotai-app-vm-1` | `172.16.1.4` | Nginx Reverse Proxy, React/Vite (dist), Node.js/Express (PM2) |
+| **Uygulama Sunucusu 2** | `rotai-app-vm-2` | `172.16.1.5` (Public IP yok) | Nginx Reverse Proxy, React/Vite (dist), Node.js/Express (PM2) |
+| **Veritabanı Katmanı** | `rotai-db-vm` | `172.16.0.4` | Docker üzerinde PostgreSQL (yalnızca özel ağ erişimi) |
 
-## Sistem Mimarisi
+---
 
-```text
-                    ROTAI PLATFORMU
-                           |
-             +-------------+-------------+
-             |                           |
-       React Frontend              Backend API
-       (Vite / TypeScript)       (Node.js / Express)
-                                         |
-                    +--------------------+------------------+
-                    |                    |                  |
-               PostgreSQL           AI Services        External Services
-               (Prisma ORM)         (CV Analysis)      (FastAPI / n8n)
-                                         |
-                                  Qwen2.5-VL-7B
-                                  Custom QLoRA
+## 2. Ağ İzolasyonu ve Güvenlik Tasarımı
 
-## Proje Yapısı
+* **Özel Ağ (VNet) Ayrımı:** Uygulama sunucuları (`172.16.1.x`) ile veritabanı sunucusu (`172.16.0.4`) aynı sanal ağda farklı alt ağlarda konumlandırılmıştır.
+* **Bastion / Jump-Host Yaklaşımı:** `rotai-app-vm-2` doğrudan internete kapalıdır (Public IP tanımlanmamıştır); yönetim ve SSH erişimi yalnızca özel ağ üzerinden `rotai-app-vm-1` aracılığıyla sağlanır.
+* **Yük Dengeleyici Girişi:** Dış dünyadan gelen tüm HTTP trafiği doğrudan sanal makineler yerine `rotai-lb` (`68.210.93.16`) ön uç IP adresinden karşılanır.
+* **Gizli Bilgi Güvenliği:** `.env` dosyaları, SSH anahtarları ve veritabanı kimlik bilgileri sürüm kontrolüne dahil edilmemiştir.
 
-RotAI/
-├── backend/
-├── frontend/
-├── Kariyerium-CV-Model-Research/
-├── CV_MODEL_TRAINING_GUIDE.md
-├── SmartCareer_CV_Model_Training.ipynb
-├── colab_inference_server.py
-├── cv_schema.json
-├── dataset_creation.py
-├── inference.py
-└── README.md
+---
 
+## 3. Azure Load Balancer ve Yüksek Erişilebilirlik
 
-Yerel Kurulum
-Gereksinimler
-- Node.js
-- npm
-- PostgreSQL veya Docker Desktop
-- Python (AI servisleri için)
-Backend
-cd backend
-npm install
+* **Ön Uç IP Yapılandırması:** `rotai-lb-ip` (`68.210.93.16`)
+* **Arka Uç Havuzu:** `rotai-backend-pool` (`rotai-app-vm-1` ve `rotai-app-vm-2`)
+* **Sistem Durumu Yoklaması:** `rotai-http-probe` (`HTTP / Port 80`, `/` yolu)
+* **Yük Dengeleme Kuralı:** `rotai-http-rule` (`TCP / 80` → `Backend 80`)
 
+### Canlı Failover (Kesintisizlik) Testi
+1. `http://68.210.93.16` üzerinden giriş yapılarak uygulamanın aktif olarak çalıştığı doğrulandı.
+2. Azure Portal üzerinden `rotai-app-vm-2` sanal makinesi durduruldu (`Stop`).
+3. `rotai-http-probe` sağlık yoklaması düşen düğümü otomatik olarak havuzdan çıkardı.
+4. `http://68.210.93.16` sayfası yenilendiğinde uygulamanın **kesintisiz olarak** `rotai-app-vm-1` üzerinden hizmet vermeye devam ettiği doğrulandı.
 
-.env.example dosyasını .env olarak kopyalayın ve ortam değişkenlerini yapılandırın.
-npm run build
+---
 
+## 4. Kullanılan Teknolojiler
 
-Frontend
-cd frontend
-npm install
-npm run dev
+* **Bulut & Altyapı:** Microsoft Azure (VM, VNet, Load Balancer, Cloud Shell / Azure CLI)
+* **Sunucu & Süreç Yönetimi:** Ubuntu Linux, Nginx, PM2, Docker
+* **Ön Yüz:** React, Vite, TypeScript
+* **Arka Yüz & Veritabanı:** Node.js, Express.js, Prisma ORM, PostgreSQL
 
+---
 
-Yapay Zekâ Modeli
-RotAI'nin CV analiz katmanında Qwen2.5-VL-7B tabanlı, QLoRA yöntemiyle özelleştirilmiş model yaklaşımı kullanılmaktadır.
+## 5. Ekran Görüntüleri
 
-Detaylar için: CV Model Training Guide
-Güvenlik
-- API anahtarları ve parolalar .env dosyalarında tutulmalıdır.
-- Gerçek kullanıcı CV'leri ve özel veri setleri repository'ye eklenmemelidir.
-- Gizli bilgiler kaynak koduna yazılmamalıdır.
-Proje Durumu
-RotAI, akademik bitirme projesi kapsamında geliştirilmektedir. Bulut dağıtımı ve servis entegrasyonları geliştirme sürecinin parçalarıdır.
-Lisans
-Bu proje akademik amaçlarla geliştirilmiştir. Lisans ve kullanım koşulları ayrıca belirlenecektir.
+* **Azure Kaynak Grubu (`rotai-rg`):**
+* <img width="1917" height="871" alt="Ekran görüntüsü 2026-12-25 141135" src="https://github.com/user-attachments/assets/af574301-9ed8-479b-8404-30e3c9b0eece" />
+
+* **Load Balancer ve Arka Uç Havuzu (`rotai-lb`):**
+* <img width="1913" height="796" alt="Ekran görüntüsü 2026-12-25 142346" src="https://github.com/user-attachments/assets/cad79dd5-349a-4bc6-a90a-a2fa9845511b" />
+
+* **Canlı Uygulama Arayüzü (`68.210.93.16`):**
+<img width="1902" height="955" alt="Ekran görüntüsü 2026-12-25 141016" src="https://github.com/user-attachments/assets/e2637087-8b1a-45d4-b24c-c04501623f64" />
 
 
 
-```powershell
+## 6. Gelecek Geliştirmeler
+
+* Azure for Students kotası nedeniyle IaaS (`rotai-db-vm`) üzerinde Docker ile çalıştırılan veritabanının, yönetilen PaaS servisi olan **Azure Database for PostgreSQL Flexible Server**'a taşınması.
+* Alan adı ve **HTTPS (SSL/TLS)** sertifikası yapılandırması.
+* **GitHub Actions** ile otomatik derleme ve dağıtım (CI/CD) hattının kurulması.
+
